@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>記号グリッドアプリ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: "Inter", sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* Corrected typo here */
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f0f4f8; /* Light blue-gray background */
+            padding: 1rem;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            width: 100%;
+            max-width: 500px; /* Max width for larger screens */
+            aspect-ratio: 1 / 1; /* Keep it square */
+            border: 4px solid #3b82f6; /* Blue border */
+            border-radius: 1rem; /* Rounded corners */
+            overflow: hidden; /* Ensure rounded corners clip content */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* Subtle shadow */
+            background-color: #ffffff; /* White background for the grid */
+        }
+        .grid-cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: clamp(1.5rem, 5vw, 2.5rem); /* Responsive font size */
+            font-weight: bold;
+            color: #1f2937; /* Dark gray text */
+            border: 1px solid #d1d5db; /* Light gray cell borders */
+            transition: background-color 0.2s ease-in-out; /* Smooth hover effect */
+        }
+        .grid-cell:hover {
+            background-color: #eff6ff; /* Lighter blue on hover */
+        }
+        .button-group {
+            display: flex; /* Use flexbox for button layout */
+            gap: 1rem; /* Space between buttons */
+            margin-top: 2rem;
+        }
+        .action-button {
+            padding: 0.75rem 1.5rem;
+            color: white;
+            font-weight: bold;
+            border-radius: 0.75rem; /* Rounded button */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: background-color 0.2s ease-in-out, transform 0.1s ease-in-out;
+            cursor: pointer;
+            border: none;
+        }
+        .generate-button {
+            background-color: #22c55e; /* Green button */
+        }
+        .generate-button:hover {
+            background-color: #16a34a; /* Darker green on hover */
+            transform: translateY(-2px); /* Slight lift effect */
+        }
+        .generate-button:active {
+            transform: translateY(0); /* Press down effect */
+        }
+        .print-button {
+            background-color: #3b82f6; /* Blue button */
+        }
+        .print-button:hover {
+            background-color: #2563eb; /* Darker blue on hover */
+            transform: translateY(-2px); /* Slight lift effect */
+        }
+        .print-button:active {
+            transform: translateY(0); /* Press down effect */
+        }
+
+        /* Styles for printing: hide buttons when printing */
+        @media print {
+            .button-group {
+                display: none;
+            }
+            body {
+                background-color: #ffffff; /* White background for print */
+            }
+            .grid-container {
+                border: 2px solid #000; /* Darker border for print */
+                box-shadow: none; /* No shadow on print */
+            }
+            .grid-cell {
+                border: 1px solid #000; /* Darker cell borders for print */
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <h1 class="text-3xl md:text-4xl font-extrabold text-blue-700 mb-8 text-center">
+        記号グリッド学習アプリ
+    </h1>
+
+    <div id="grid-container" class="grid-container">
+        <!-- Grid cells will be inserted here by JavaScript -->
+    </div>
+
+    <div class="button-group">
+        <button id="generateButton" class="action-button generate-button">
+            新しい記号を生成
+        </button>
+        <button id="printButton" class="action-button print-button">
+            プリント
+        </button>
+    </div>
+
+    <script>
+        // Define a comprehensive list of unique symbols
+        // Duplicates have been removed to ensure the source list is truly unique.
+        const allSymbols = [
+            // Smileys & People
+            '😀', '😂', '😊', '😍', '🤔', '😎', '😴', '😠', '😢', '🤯', '🥳', '🥺', '😇', '😈', '🤡', '👻', '👽', '🤖', '💩', '😺',
+            '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '💯', '💥', '👋', '👍', '👎', '👏', '🙏', '💪', '👀', '🧠', '👶', '🧑', '🧓',
+            '👨‍⚕️', '👩‍🎓', '👨‍🏫', '👩‍⚖️', '👨‍🌾', '👩‍🍳', '👨‍🔧', '👩‍🏭', '👨‍💼', '👩‍🔬', '👨‍💻', '👩‍🎤', '👨‍🎨', '👩‍🚀', '👮‍♀️', '🕵️‍♂️', '💂', '👷',
+            '🤴', '👸', '🦸', '🦹', '🧙', '🧚', '🧛', '🧜', '🧝', '🧞', '🧟', '🕺', '💃', '🏃‍♀️', '🚶‍♂️', '👪', '🧑‍🤝‍🧑',
+
+            // Animals & Nature
+            '🐶', '🐱', '🐭', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🦉', '🐺', '🐴',
+            '🦄', '🐝', '🦋', '🐌', '🐞', '🐜', '🐢', '🐍', '🐙', '🐠', '🐬', '🐳', '🦈', '🐊', '🐘', '🦒', '🦓', '🐪', '🐿️', '🦔',
+            '🐲', '🌸', '🌹', '🌻', '🌲', '🌳', '🌴', '🌵', '🍁', '🍄', '🌍', '🌕', '🌟', '✨', '🔥', '💧', '🌊', '☀️', '☁️', '🌧️',
+            '⚡', '❄️', '🌈', '🌋', '🗻', '🏜️', '🏝️',
+
+            // Food & Drink
+            '🍎', '🍌', '🍉', '🍓', '🍑', '🥑', '🍆', '🥕', '🌽', '🌶️', '🥦', '🍞', '🧀', '🍖', '🍗', '🍔', '🍟', '🍕', '🌭', '🥪',
+            '🌮', '🥚', '🍜', '🍣', '🍤', '🍙', '🍦', '🍩', '🍪', '🎂', '🍰', '🍫', '🍬', '🍭', '🍮', '🍯', '🍼', '☕', '🍵', '🍷',
+            '🍸', '🍹', '🍺', '🥤', '🧊', '🍽️', '🍴', '🥄',
+
+            // Activities & Sports
+            '⚽', '🏀', '🏈', '⚾', '🎾', '🏐', '🎱', '🎳', '⛳', '🎣', '🎨', '🎭', '🎤', '🎧', '🎼', '🎹', '🎺', '🎸', '🎻', '🎮',
+            '🎲', '🧩', '🚀', '✈️', '🚗', '🚲', '🚢',
+
+            // Objects & Symbols
+            '⌚', '📱', '💻', '📷', '💡', '📚', '💰', '💳', '✉️', '📦', '✏️', '📎', '✂️', '🔒', '🔑', '🔨', '🔫', '💣', '🛡️', '⚙️',
+            '🔬', '🔭', '💊', '💉', '🚽', '🚿', '🛒', '🎈', '🎉', '🎁', '🏆', '🏅', '🎖️', '🎯', '⚛️', '✡️', '✝️', '☪️', '☮️', '☯️',
+            '☢️', '☣️', '✅', '❌', '⭕', '❗', '❓', 'ℹ️', '➕', '➖', '➗', '✖️', '💲', '©️', '®️', '™️'
+        ];
+
+        const GRID_SIZE = 5; // 5x5 grid
+
+        /**
+         * Shuffles an array randomly using the Fisher-Yates algorithm.
+         * @param {Array} array - The array to shuffle.
+         * @returns {Array} The shuffled array.
+         */
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]]; // Swap elements
+            }
+            return array;
+        }
+
+        /**
+         * Generates a 5x5 grid with unique random symbols.
+         * @returns {Array<Array<string>>} A 2D array representing the grid.
+         */
+        function generateUniqueSymbolGrid() {
+            // Ensure we have enough unique symbols for a 5x5 grid (25 symbols)
+            if (allSymbols.length < GRID_SIZE * GRID_SIZE) {
+                console.error("Not enough unique symbols defined for the grid size!");
+                return [];
+            }
+
+            // Create a shuffled copy of the symbols and pick the first 25
+            const shuffledSymbols = shuffleArray([...allSymbols]).slice(0, GRID_SIZE * GRID_SIZE);
+            const grid = [];
+            let symbolIndex = 0;
+
+            // Populate the grid
+            for (let i = 0; i < GRID_SIZE; i++) {
+                const row = [];
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    row.push(shuffledSymbols[symbolIndex++]);
+                }
+                grid.push(row);
+            }
+            return grid;
+        }
+
+        /**
+         * Renders the given grid into the HTML container.
+         * @param {Array<Array<string>>} grid - The 2D array of symbols to render.
+         */
+        function renderGrid(grid) {
+            const gridContainer = document.getElementById('grid-container');
+            gridContainer.innerHTML = ''; // Clear existing grid
+
+            grid.forEach(row => {
+                row.forEach(symbol => {
+                    const cell = document.createElement('div');
+                    cell.classList.add('grid-cell');
+                    cell.textContent = symbol;
+                    gridContainer.appendChild(cell);
+                });
+            });
+        }
+
+        // Initial grid generation and rendering when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const initialGrid = generateUniqueSymbolGrid();
+            renderGrid(initialGrid);
+        });
+
+        // Add event listener to the generate button
+        document.getElementById('generateButton').addEventListener('click', () => {
+            const newGrid = generateUniqueSymbolGrid();
+            renderGrid(newGrid);
+        });
+
+        // Add event listener to the print button
+        document.getElementById('printButton').addEventListener('click', () => {
+            window.print(); // Trigger the browser's print dialog
+        });
+    </script>
+</body>
+</html>
+
